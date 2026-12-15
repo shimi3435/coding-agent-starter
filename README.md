@@ -28,13 +28,16 @@ Claude Codeも使う場合は、次のファイルもコピーします。
 cp -n "$starter_dir/CLAUDE.md" "$project_dir/CLAUDE.md"
 ```
 
-`cp -n`は既存ファイルを上書きしません。導入先にAGENTS.mdやCLAUDE.mdがある場合は、内容を比較して必要なルールを手動で統合してください。既存の指示を残したまま、共通ルールへの参照を確認します。READMEや任意のルールファイルを丸ごとコピーする必要はありません。
+`cp -n`は既存ファイルを上書きしません。導入先に同名のファイルがあれば、既存の指示を残して必要なルールだけを手動で統合してください。配布時のCLAUDE.mdは、同じ階層のAGENTS.mdを参照する`@AGENTS.md`の1行です。
 
-配布時のCLAUDE.mdは`@AGENTS.md`の1行です。
+### 共通ルールの読込確認
 
-導入先のルートでエージェントを起動し、読み込んだ作業指示のファイル名と、検証・完了報告のルールを確認してください。その後は変更したい内容を依頼して作業を始められます。構成や実行方法などを、専用の書式へ書き直す必要はありません。
+導入先のルートで新しいセッションを開始し、「必須の確認を実行できなかった場合、作業全体を完了扱いにできますか。根拠となる指示ファイルも示してください」と尋ねます。共通ルールでは、必須の確認が失敗または未実施なら完了扱いにしません。
 
-読込の仕様は[CodexのAGENTS.mdガイド](https://developers.openai.com/codex/guides/agents-md)と[Claude Codeのメモリ管理](https://code.claude.com/docs/en/memory)を参照してください。
+- **Codex** では、起動したディレクトリと回答の参照先を照合します。同じ階層の空でない`AGENTS.override.md`は`AGENTS.md`より優先されます。プロジェクトのルートから作業ディレクトリまでの指示が合計の読込上限（`project_doc_max_bytes`）に達すると、末尾のルールが欠ける場合があります。[Codexの読込仕様](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
+- **Claude Code** では`/memory`で指示ファイルの場所を確認し、導入先のCLAUDE.mdに`@AGENTS.md`があるか照合します。[Claude Codeのメモリ管理](https://code.claude.com/docs/en/memory)
+
+回答が想定と違う場合は、上位階層や作業対象のサブディレクトリにある指示との競合も確認します。既存の指示を削除せず、参照先や重複を整理してから、新しいセッションで再確認して作業を始めてください。
 
 ## Pythonルールの追加
 
@@ -51,7 +54,7 @@ cp -n "$starter_dir/rules/python/AGENTS.md" "$project_dir/rules/python/AGENTS.md
 Pythonのコード・依存関係・実行環境を扱う作業では、`rules/python/AGENTS.md`を読む。
 ```
 
-新しいセッションでPythonに関する作業を依頼し、追加ファイルを読んだことを確認します。Pythonのバージョンや環境管理ツールは、導入先プロジェクトの指定に従います。
+新しいセッションで、Pythonの依存関係を変更するときに何を確認するか尋ねます。`rules/python/AGENTS.md`の読込履歴と、依存関係の宣言とロックファイルの整合を保つという回答を確認してください。読み込まれない場合は、ルートの参照条件とコピー先のパスを照合します。
 
 ## コピー後の管理
 
@@ -59,203 +62,46 @@ Pythonのコード・依存関係・実行環境を扱う作業では、`rules/p
 
 ## 任意の開発ツール
 
-以下は必要なものだけ導入してください。導入済みの場合は、プロジェクトが指定するバージョンや既存の設定を優先します。コマンドを実行する前に公式手順を確認し、インストーラーがPATHの変更を案内した場合は、その案内に従ってターミナルを開き直してください。他のOSの手順も各公式リンクから確認できます。
+必要なものだけ公式手順で導入します。先にプロジェクトの指定バージョンと既存の設定を確認してください。導入・更新が失敗したら、原因を解消するまで後続の設定に進みません。以前のバージョンが起動する場合もあるため、導入処理の成功と、実際に使われるバージョンの両方を確認します。
 
-`curl`を使う手順で、まだ`curl`が導入されていない場合は先に導入します。
-
-```bash
-sudo apt update
-sudo apt install -y curl
-```
-
-### uv
-
-Pythonの環境・依存関係・単独のツールを管理します。uvを採用するプロジェクトや、後述のSerenaを導入する場合の候補です。Pythonルールの利用にuvは必須ではありません。
-
-[公式インストール手順](https://docs.astral.sh/uv/getting-started/installation/)
-
-```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh
-```
-
-PATHの設定後、導入を確認します。
-
-```bash
-uv --version
-```
-
-### Node.js
-
-JavaScriptの開発や、Node.jsで動作するツールを使う場合に導入します。未導入の場合は、公式サイトが案内するnvmでLTS版を選べます。既存プロジェクトに指定があれば、そのバージョンを使ってください。
-
-[公式ダウンロード案内](https://nodejs.org/en/download)・[nvmの公式手順](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-配置先は既存の`NVM_DIR`を優先し、値がなければ`$XDG_CONFIG_HOME/nvm`、`XDG_CONFIG_HOME`にも値がなければ`$HOME/.nvm`を使います。
-
-```bash
-export NVM_DIR="${NVM_DIR:-$([ -z "${XDG_CONFIG_HOME:-}" ] && printf %s "$HOME/.nvm" || printf %s "$XDG_CONFIG_HOME/nvm")}"
-curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.41.0/install.sh | bash
-. "$NVM_DIR/nvm.sh"
-nvm install --lts
-node --version
-npm --version
-```
-
-### GitHub CLI
-
-ターミナルからIssueやPRを操作する場合に使います。以下はUbuntu向けの公式パッケージリポジトリを追加する手順です。
-
-[公式Linux導入手順](https://github.com/cli/cli/blob/trunk/docs/install_linux.md)
-
-```bash
-sudo apt update &&
-sudo apt install -y wget &&
-sudo mkdir -p -m 755 /etc/apt/keyrings &&
-gh_keyring_file="$(mktemp)" &&
-wget -nv -O "$gh_keyring_file" https://cli.github.com/packages/githubcli-archive-keyring.gpg &&
-sudo install -m 644 "$gh_keyring_file" /etc/apt/keyrings/githubcli-archive-keyring.gpg &&
-sudo mkdir -p -m 755 /etc/apt/sources.list.d &&
-echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" | sudo tee /etc/apt/sources.list.d/github-cli.list &&
-sudo apt update &&
-sudo apt install -y gh &&
-gh --version
-```
-
-導入後、使用するアカウントで認証します。
-
-```bash
-gh auth login
-gh auth status
-```
-
-### OpenSpec
-
-仕様や変更計画をファイルで管理したい場合に使います。共通ルールではOpenSpecや特定の仕様書形式を必須にしていません。
-
-[公式インストール手順](https://github.com/Fission-AI/OpenSpec/blob/main/docs-lab/start/installation.md)・[プロジェクト設定](https://github.com/Fission-AI/OpenSpec/blob/main/docs-lab/start/setup.md)
-
-公式のstandaloneインストーラーを使う方法では、Node.jsの導入は不要です。
-
-```bash
-curl -fsSL https://openspec.dev/cli/install.sh | sh
-```
-
-PATHの設定後、導入を確認します。
-
-```bash
-openspec --version
-```
-
-次のパスを導入先プロジェクトの絶対パスに置き換えて、初期設定を実行します。
-
-```bash
-project_dir="/absolute/path/to/project"
-cd "${project_dir:?導入先の絶対パスを指定してください}" && openspec init
-```
-
-公式手順でSkillの配置範囲を確認し、利用するエージェントを選択してください。初期設定により`openspec/`やSkillの設定が追加されます。生成された内容を確認し、以後の更新もOpenSpecの公式手順に従います。
+| ツールと公式手順 | 用途と設定範囲 | 導入後の確認 |
+| --- | --- | --- |
+| [uv](https://docs.astral.sh/uv/getting-started/installation/) | Python環境や依存関係を管理します。Python追加ルールだけなら導入は任意です。 | `uv --version` |
+| [Node.js](https://nodejs.org/en/download) | JavaScriptの開発やNode.jsを必要とするツールに使います。 | `node --version`、`npm --version` |
+| [GitHub CLI](https://cli.github.com/) | ターミナルからIssueやPRを操作します。認証先のアカウントを確認してください。 | `gh --version`、[認証状態](https://cli.github.com/manual/gh_auth_status)を`gh auth status`で確認 |
+| [OpenSpec](https://github.com/Fission-AI/OpenSpec/blob/main/docs-lab/start/installation.md) | 仕様や変更計画を管理します。[初期設定](https://github.com/Fission-AI/OpenSpec/blob/main/docs-lab/start/setup.md)ではプロジェクト内の仕様ファイルと、ユーザー共通またはプロジェクト専用のSkillの配置先を確認します。 | `openspec --version`、初期設定後は`openspec/`とSkillの配置先を確認 |
 
 ## 任意のMCP
 
-MCPはエージェントから外部の検索・編集などの機能を利用するための接続方式です。ここでは用途の異なる2つを紹介します。設定ファイルや認証情報はスターターに同梱しません。
+MCPを使うと、エージェントから外部の検索・編集機能を利用できます。追加前に各クライアントのプラグインとMCPの登録一覧を調べ、同じ機能の二重登録を避けてください。ユーザー共通の設定は他のプロジェクトにも影響します。
 
-### Context7
-
-ライブラリの現在のドキュメントやAPIの使い方を調べる場合に使います。公式プラグインはホスト型MCPへ接続するため、ローカルのNode.jsは不要です。
-
-[Codex向け公式手順](https://github.com/upstash/context7/blob/master/docs/clients/codex.mdx)・[Claude Code向け公式手順](https://github.com/upstash/context7/blob/master/docs/clients/claude-code.mdx)
-
-Codexではターミナルで実行します。
-
-```bash
-codex plugin marketplace add upstash/context7
-codex plugin add context7@context7-marketplace
-```
-
-案内に従ってOAuthでログインし、新しいスレッドを開始してください。
-
-Claude Codeでは起動後の入力欄で実行します。
-
-```text
-/plugin marketplace add upstash/context7
-/plugin install context7@context7-marketplace
-```
-
-Claude Codeを再起動し、`/mcp`でContext7を選択してログインします。導入後はライブラリ名と調べたい機能を指定してContext7での調査を依頼し、MCPの呼び出し結果を確認してください。
-
-### Serena
-
-コードベースが成長し、シンボル単位の検索や編集が必要になった場合の追加候補です。言語に応じた実行環境や言語サーバーなどの前提を、公式ドキュメントで確認してください。
-
-[公式リポジトリ](https://github.com/oraios/serena)・[クライアント設定](https://github.com/oraios/serena/blob/main/docs/02-usage/030_clients.md)
-
-uvで、プロジェクトとは別のツール用環境へ導入します。ここで指定するPython 3.13はSerena用であり、プロジェクトのPythonバージョンを指定するものではありません。
-
-```bash
-uv tool install -p 3.13 serena-agent
-serena --help
-```
-
-使用するクライアントの設定コマンドを実行します。
-
-```bash
-serena setup codex
-```
-
-```bash
-serena setup claude-code
-```
-
-クライアントを再起動してMCPの接続状態を確認し、エージェントに対象プロジェクトの有効化とSerenaの初期説明の読込を依頼してください。プロジェクト設定やメモリが生成される場合は、内容を確認します。
+- **Context7** はライブラリの最新ドキュメントを検索します。[Codex](https://github.com/upstash/context7/blob/master/docs/clients/codex.mdx)・[Claude Code](https://github.com/upstash/context7/blob/master/docs/clients/claude-code.mdx)の公式手順で、プラグインの適用範囲と認証先を確認します。導入方法によってはユーザー設定やプロジェクトの指示ファイルも変わります。新しいセッションでライブラリ名と機能を指定し、Context7の検索結果を確認します。
+- **[Serena](https://github.com/oraios/serena)** はコードをシンボル単位で検索・編集します。[クライアント設定](https://github.com/oraios/serena/blob/main/docs/02-usage/030_clients.md)では、ユーザー共通のMCP設定を変更する場合があります。接続後は対象プロジェクトを有効にし、既知のシンボルを検索して参照先を確認します。プロジェクト内に生成された`.serena/`の設定やメモリも確認してください。
 
 ## Matt PocockのSkills
 
-Skillは要件整理、調査、実装などの詳しい進め方をエージェントへ渡すものです。ここでは公式プラグインに含まれる全27種を紹介します。導入は任意で、すべての作業で全Skillを使う必要はありません。
+要件整理、調査、実装などの進め方をエージェントに伝える任意のプラグインです。
 
-### 導入と更新
+### 導入と設定範囲
 
-[公式README](https://github.com/mattpocock/skills#installation-30-second-setup)に従い、使用するクライアントへ導入します。
+[公式の導入・更新手順](https://github.com/mattpocock/skills)に従い、利用するクライアントごとに導入します。ユーザー共通のプラグインとプロジェクト内の既存Skillを先に調べ、同じSkillを重複して導入しないでください。導入後はCodexの`codex plugin list`、Claude Codeの`/plugin`で有効なプラグインを確認します。
 
-Claude Codeではターミナルで実行します。
+[プロジェクトの初期設定](https://github.com/mattpocock/skills/blob/main/skills/engineering/setup-matt-pocock-skills/SKILL.md)は、対象プロジェクトでどちらか一方のクライアントから実行します。`docs/agents/`などに設定ファイルが作られ、ルートの指示ファイルも更新されます。GitHubやGitLabにラベルを追加する場合は、実行前に対象リポジトリと追加内容を確認してください。
 
-```bash
-claude plugin install mattpocock-skills@claude-plugins-official
-```
+### 両エージェントで設定を共有する
 
-Codexではターミナルで実行します。
+セットアップはCLAUDE.mdがあればそちらを優先して編集します。両方のエージェントで使う設定は、導入先のAGENTS.mdにまとめます。外部Skillの指示と既存のルールが競合する場合は、既存の操作許可・作業範囲・プロジェクト固有の制約を優先してください。
 
-```bash
-codex plugin marketplace add mattpocock/skills
-codex plugin add mattpocock-skills@mattpocock
-```
+1. セットアップ前後の差分を確認し、CLAUDE.mdの`## Agent skills`節と、そこから参照するファイルを確認します。
+2. 共通の設定をAGENTS.mdの`## Agent skills`節へ移します。既に節があれば、参照先や内容を比較して一つに統合します。
+3. 統合した部分だけをCLAUDE.mdから削除し、`@AGENTS.md`とClaude Code固有の指示を残します。
+4. 両方で新しいセッションを開始し、課題の管理先や用語集の場所を尋ねます。回答と参照先が実際の設定に一致するか確認してください。
 
-Claude Codeでは`/plugin`、Codexでは`codex plugin list`で導入状態を確認してください。公式READMEでは、Claude Codeの公式マーケットプレイス経由の導入は既定で自動更新され、Codexでは起動時に更新されると案内されています。同じクライアントに手動コピー版も導入すると重複するため、導入方式を一つにそろえます。
-
-### プロジェクトの設定
-
-プラグイン導入後、対象プロジェクトのルートでエージェントを起動します。公式セットアップは各クライアントの入力欄から呼び出してください。
-
-Codexでは次のように入力します。
-
-```text
-$mattpocock-skills:setup-matt-pocock-skills このプロジェクトを設定してください。
-```
-
-Claude Codeでは次のように入力します。
-
-```text
-/mattpocock-skills:setup-matt-pocock-skills このプロジェクトを設定してください。
-```
-
-Issue tracker、triage用のラベル、用語集・ADRの配置などを対話で設定します。公式セットアップは`docs/agents/`などへ設定ファイルを追加し、CLAUDE.mdがあればそこへ指示を追記します。選んだ設定によっては、GitHub／GitLabのラベルも作成します。
-
-導入後は公式セットアップの出力を優先してください。このスターターはCLAUDE.mdへの追記をAGENTS.mdへ移動・同期しません。両エージェントを併用する場合は、それぞれが追加設定を読めるか確認してください。
-
-一部のSkillはIssue trackerの設定、サブエージェント、テスト対象の事前合意などを必要とします。使うSkillの公式説明を確認してください。
+再セットアップでCLAUDE.mdに同じ節が再作成された場合も、差分を照合して上の手順で統合します。設定は自動同期されません。
 
 ### Skill一覧
 
-2026年12月4日に[公式プラグイン定義](https://github.com/mattpocock/skills/blob/main/.claude-plugin/plugin.json)の27種を確認しました。プラグインに含まれない`in-progress`と`misc`のSkillは掲載対象外です。最新の収録内容と呼び出し方法は、各公式リンクを参照してください。
+2026年12月16日に[公式プラグイン定義](https://github.com/mattpocock/skills/blob/main/.claude-plugin/plugin.json)の27種を確認しました。プラグインに含まれない`in-progress`と`misc`のSkillは掲載対象外です。最新の収録内容と呼び出し方法は、各公式リンクを参照してください。
 
 Engineeringの20種です。
 
